@@ -70,28 +70,30 @@ function renderQueueTable(calls) {
     }
 
     tbody.innerHTML = calls.map(r => {
+        const safeId = window.escapeHtml(r.id);
         const isChecked = selectedIds.has(r.id) ? 'checked' : '';
         const custom = r.custom_vars || {};
-        const name = r.candidate_name || custom.name || custom.candidate_name || 'N/A';
-        const father = r.father_name || custom.father_name || '—';
+        const name = window.escapeHtml(r.candidate_name || custom.name || custom.candidate_name || 'N/A');
+        const father = window.escapeHtml(r.father_name || custom.father_name || '—');
+        const safeNumber = window.escapeHtml(r.to_number);
         const timeStr = typeof formatPKTime === 'function' ? formatPKTime(r.created_at) : (window.formatPKTime ? window.formatPKTime(r.created_at) : (r.created_at || '—'));
         const retryLvl = typeof r.retry_count === 'number' ? r.retry_count : 0;
 
         return `
             <tr>
                 <td style="width: 40px; text-align: center;">
-                    <input type="checkbox" value="${r.id}" ${isChecked} onchange="toggleSelectRow('${r.id}', this.checked)">
+                    <input type="checkbox" value="${safeId}" ${isChecked} onchange="toggleSelectRow('${safeId}', this.checked)">
                 </td>
                 <td style="font-weight: 600;">${name}</td>
                 <td style="color: var(--v2-text-muted);">${father}</td>
-                <td style="font-family: monospace; font-weight: 600; color: var(--v2-primary);">${r.to_number}</td>
+                <td style="font-family: monospace; font-weight: 600; color: var(--v2-primary);">${safeNumber}</td>
                 <td>
                     <span class="status-pill queued">QUEUED</span>
                     ${retryLvl > 0 ? `<span style="font-size: 0.72rem; color: var(--v2-role-admin); font-weight: 600; margin-left: 4px;">(Attempt #${retryLvl})</span>` : ''}
                 </td>
                 <td style="color: var(--v2-text-muted); font-size: 0.78rem;">${timeStr}</td>
                 <td style="text-align: right;">
-                    <button class="v2-btn v2-btn-danger v2-btn-sm" data-role="admin" onclick="skipSingleCall('${r.id}', '${r.to_number}')">
+                    <button class="v2-btn v2-btn-danger v2-btn-sm" data-role="admin" onclick="skipSingleCall('${safeId}', '${safeNumber}')">
                         ✕ Skip
                     </button>
                 </td>

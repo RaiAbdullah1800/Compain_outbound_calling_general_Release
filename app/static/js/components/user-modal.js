@@ -233,12 +233,14 @@ class UserManagementModal {
                 const roleBadgeClass = isAdmin ? 'role-admin' : 'role-viewer';
                 const roleText = isAdmin ? '🛡️ ADMIN' : '👁️ VIEWER';
                 const dateStr = u.created_at ? new Date(u.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+                const safeEmail = window.escapeHtml(u.email);
+                const safeName = window.escapeHtml(u.full_name || 'No name set');
 
                 return `
                     <tr>
                         <td>
-                            <div style="font-weight: 600; color: #f8fafc;">${u.email}</div>
-                            <div style="font-size: 0.74rem; color: #94a3b8;">${u.full_name || 'No name set'}</div>
+                            <div style="font-weight: 600; color: #f8fafc;">${safeEmail}</div>
+                            <div style="font-size: 0.74rem; color: #94a3b8;">${safeName}</div>
                         </td>
                         <td>
                             <span class="user-role-badge ${roleBadgeClass}">${roleText}</span>

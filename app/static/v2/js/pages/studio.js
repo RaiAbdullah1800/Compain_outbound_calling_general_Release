@@ -43,13 +43,18 @@ function renderPresets(presets) {
     container.innerHTML = presets.map(p => {
         const isAct = p.is_active;
         const isDef = p.is_default;
+        const safeId = window.escapeHtml(p.id);
+        const safeName = window.escapeHtml(p.name);
+        const safeDescription = window.escapeHtml(p.description || 'Custom telephony voice message pair');
+        const safeInitialUrl = window.safeAudioUrl(p.initial_audio_url);
+        const safeThanksUrl = window.safeAudioUrl(p.thanks_audio_url);
 
         return `
             <div class="v2-card" style="margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between; border-color: ${isAct ? 'var(--v2-emerald-border)' : 'var(--v2-border)'};">
                 <div class="v2-card-header" style="background: ${isAct ? 'rgba(16, 185, 129, 0.04)' : 'transparent'};">
                     <div>
-                        <div class="v2-card-title">${p.name}</div>
-                        <div class="v2-card-subtitle">${p.description || 'Custom telephony voice message pair'}</div>
+                        <div class="v2-card-title">${safeName}</div>
+                        <div class="v2-card-subtitle">${safeDescription}</div>
                     </div>
                     <div>
                         ${isAct ? `<span class="status-pill answered">● Currently Active</span>` : ''}
@@ -62,19 +67,19 @@ function renderPresets(presets) {
                         <span style="font-size: 0.74rem; font-weight: 700; color: var(--v2-text-muted); display: block; margin-bottom: 0.35rem;">
                             📢 1. INITIAL ANNOUNCEMENT AUDIO
                         </span>
-                        <audio controls style="width: 100%; height: 36px; border-radius: 6px;" src="${p.initial_audio_url}"></audio>
+                        <audio controls style="width: 100%; height: 36px; border-radius: 6px;" src="${safeInitialUrl}"></audio>
                     </div>
 
                     <div>
                         <span style="font-size: 0.74rem; font-weight: 700; color: var(--v2-text-muted); display: block; margin-bottom: 0.35rem;">
                             🎵 2. THANKS CONFIRMATION AUDIO
                         </span>
-                        <audio controls style="width: 100%; height: 36px; border-radius: 6px;" src="${p.thanks_audio_url}"></audio>
+                        <audio controls style="width: 100%; height: 36px; border-radius: 6px;" src="${safeThanksUrl}"></audio>
                     </div>
 
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--v2-border-subtle);">
                         ${!isAct ? `
-                            <button class="v2-btn v2-btn-primary v2-btn-sm" style="flex: 1;" data-role="admin" onclick="activatePreset('${p.id}')">
+                            <button class="v2-btn v2-btn-primary v2-btn-sm" style="flex: 1;" data-role="admin" onclick="activatePreset('${safeId}')">
                                 ⚡ Activate Voice Preset
                             </button>
                         ` : `
@@ -84,7 +89,7 @@ function renderPresets(presets) {
                         `}
 
                         ${(!isDef && !isAct) ? `
-                            <button class="v2-btn v2-btn-danger v2-btn-sm" data-role="admin" onclick="deletePreset('${p.id}')" title="Delete Preset">
+                            <button class="v2-btn v2-btn-danger v2-btn-sm" data-role="admin" onclick="deletePreset('${safeId}')" title="Delete Preset">
                                 🗑️
                             </button>
                         ` : ''}

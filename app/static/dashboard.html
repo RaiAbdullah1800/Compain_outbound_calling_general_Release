@@ -993,6 +993,7 @@
     </div>
 
     <!-- Modular Frontend v2 Core Modules -->
+    <script src="/static/js/core/sanitize.js?v=2.4"></script>
     <script src="/static/js/core/api.js"></script>
     <script src="/static/js/core/auth.js"></script>
     <script src="/static/js/components/toast.js"></script>
@@ -1158,13 +1159,17 @@
 
                     const stLower = (item.status || '').toLowerCase();
                     const pressed1 = item.pressed_1;
+                    const safeName = window.escapeHtml(item.candidate_name);
+                    const safeNumber = window.escapeHtml(item.to_number);
+                    const safeExtension = window.escapeHtml(item.extension);
+                    const safeStatus = window.escapeHtml(item.status);
 
                     rowsHtml.push(`
                         <tr>
-                            <td style="font-weight: 600; color: #f3f4f6;">${item.candidate_name}</td>
-                            <td style="font-family: monospace;">${item.to_number}</td>
-                            <td><span style="color: var(--accent-purple); font-weight: 600;">Ext ${item.extension}</span></td>
-                            <td><span class="status-badge status-${stLower}">${item.status}</span></td>
+                            <td style="font-weight: 600; color: #f3f4f6;">${safeName}</td>
+                            <td style="font-family: monospace;">${safeNumber}</td>
+                            <td><span style="color: var(--accent-purple); font-weight: 600;">Ext ${safeExtension}</span></td>
+                            <td><span class="status-badge status-${stLower}">${safeStatus}</span></td>
                             <td>${item.duration ? item.duration + 's' : '0s'}</td>
                             <td>
                                 ${pressed1 
@@ -1289,9 +1294,11 @@
                 const pressed1 = call.user_pressed_1 === true || call.dtmf_pressed === '1' || custom.user_pressed_1 === true;
                 const dateStr = formatPKTime(call.updated_at || call.created_at);
 
-                const cName = call.candidate_name || custom.name || custom.candidate_name || 'N/A';
-                const fName = call.father_name || custom.father_name || 'N/A';
-                const extCaller = call.caller_id || (call.extension_used ? `Ext ${call.extension_used}` : '415393002');
+                const cName = window.escapeHtml(call.candidate_name || custom.name || custom.candidate_name || 'N/A');
+                const fName = window.escapeHtml(call.father_name || custom.father_name || 'N/A');
+                const extCaller = window.escapeHtml(call.caller_id || (call.extension_used ? `Ext ${call.extension_used}` : '415393002'));
+                const safeNumber = window.escapeHtml(call.to_number);
+                const safeStatus = window.escapeHtml(call.status || '');
                 const retryLvl = typeof call.retry_count === 'number' ? call.retry_count : 0;
 
                 pushToLiveMonitor(call, false);
@@ -1300,9 +1307,9 @@
                 row.innerHTML = `
                     <td style="font-weight: 600; color: #f3f4f6;">${cName}</td>
                     <td style="color: var(--text-muted);">${fName}</td>
-                    <td style="font-weight: 600;">${call.to_number}</td>
+                    <td style="font-weight: 600;">${safeNumber}</td>
                     <td style="font-size: 0.85rem; color: #a78bfa;">${extCaller}</td>
-                    <td><span class="status-badge status-${(call.status || '').toLowerCase()}">${call.status}</span></td>
+                    <td><span class="status-badge status-${safeStatus.toLowerCase()}">${safeStatus}</span></td>
                     <td style="font-size: 0.85rem; font-weight: 600; color: #c084fc;">Attempt #${retryLvl}</td>
                     <td>
                         ${pressed1 
@@ -1557,8 +1564,9 @@
 
             calls.forEach(call => {
                 const custom = call.custom_vars || {};
-                const cName = call.candidate_name || custom.name || custom.candidate_name || 'N/A';
-                const fName = call.father_name || custom.father_name || 'N/A';
+                const cName = window.escapeHtml(call.candidate_name || custom.name || custom.candidate_name || 'N/A');
+                const fName = window.escapeHtml(call.father_name || custom.father_name || 'N/A');
+                const safeNumber = window.escapeHtml(call.to_number);
                 const isChecked = selectedQueueCallIds.has(call.id) ? 'checked' : '';
                 const qtr = document.createElement('tr');
                 qtr.innerHTML = `
@@ -1567,11 +1575,11 @@
                     </td>
                     <td style="font-weight: 600; color: #f3f4f6;">${cName}</td>
                     <td style="color: var(--text-muted);">${fName}</td>
-                    <td style="font-weight: 600; font-family: monospace;">${call.to_number}</td>
+                    <td style="font-weight: 600; font-family: monospace;">${safeNumber}</td>
                     <td><span class="status-badge status-ringing">QUEUED</span></td>
                     <td style="color: var(--text-muted); font-size: 0.85rem;">${formatPKTime(call.created_at)}</td>
                     <td style="text-align: center;">
-                        <button class="btn-skip-call" data-role="admin" onclick="skipSingleQueueCall('${call.id}', '${call.to_number}', this)" title="Skip this number">✕ Skip</button>
+                        <button class="btn-skip-call" data-role="admin" onclick="skipSingleQueueCall('${call.id}', '${safeNumber}', this)" title="Skip this number">✕ Skip</button>
                     </td>
                 `;
                 qbody.appendChild(qtr);
@@ -1919,6 +1927,11 @@
                 }
 
                 grid.innerHTML = presets.map(p => {
+                    const safeId = window.escapeHtml(p.id);
+                    const safeName = window.escapeHtml(p.name);
+                    const safeDescription = window.escapeHtml(p.description || 'No description provided.');
+                    const safeInitialUrl = window.safeAudioUrl(p.initial_audio_url);
+                    const safeThanksUrl = window.safeAudioUrl(p.thanks_audio_url);
                     const activeBadge = p.is_active 
                         ? `<span style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 700;">● ACTIVE VOICE</span>`
                         : `<span style="background: rgba(148, 163, 184, 0.1); color: var(--text-muted); border: 1px solid rgba(148, 163, 184, 0.2); padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 600;">INACTIVE</span>`;
@@ -1929,29 +1942,29 @@
 
                     const activateBtn = p.is_active 
                         ? `<button disabled style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; width: 100%;">✓ Currently Active</button>`
-                        : `<button data-role="admin" onclick="activateVoicePreset('${p.id}')" style="background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; width: 100%; transition: all 0.2s ease;">⚡ Activate Voice Preset</button>`;
+                        : `<button data-role="admin" onclick="activateVoicePreset('${safeId}')" style="background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; width: 100%; transition: all 0.2s ease;">⚡ Activate Voice Preset</button>`;
 
                     const deleteBtn = (!p.is_default && !p.is_active)
-                        ? `<button data-role="admin" onclick="deleteVoicePreset('${p.id}')" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; margin-top: 0.5rem; width: 100%;">🗑️ Delete Preset</button>`
+                        ? `<button data-role="admin" onclick="deleteVoicePreset('${safeId}')" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; margin-top: 0.5rem; width: 100%;">🗑️ Delete Preset</button>`
                         : '';
 
                     return `
                         <div style="background: rgba(15, 23, 42, 0.9); border: 1px solid ${p.is_active ? '#10b981' : 'var(--border-color)'}; border-radius: 12px; padding: 1.25rem; backdrop-filter: blur(12px); display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.75rem;">
-                                    <h4 style="color: #f8fafc; font-size: 1rem; font-weight: 700; line-height: 1.3;">${p.name}</h4>
+                                    <h4 style="color: #f8fafc; font-size: 1rem; font-weight: 700; line-height: 1.3;">${safeName}</h4>
                                     <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">${activeBadge} ${defaultBadge}</div>
                                 </div>
-                                <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem;">${p.description || 'No description provided.'}</p>
+                                <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem;">${safeDescription}</p>
                                 
                                 <div style="margin-bottom: 0.75rem;">
                                     <span style="font-size: 0.75rem; font-weight: 700; color: #94a3b8;">📢 Initial Announcement Audio:</span>
-                                    <audio controls style="width: 100%; height: 32px; margin-top: 0.35rem; border-radius: 6px;" src="${p.initial_audio_url}"></audio>
+                                    <audio controls style="width: 100%; height: 32px; margin-top: 0.35rem; border-radius: 6px;" src="${safeInitialUrl}"></audio>
                                 </div>
 
                                 <div style="margin-bottom: 1.25rem;">
                                     <span style="font-size: 0.75rem; font-weight: 700; color: #94a3b8;">🔔 Thanks / Confirmation Audio:</span>
-                                    <audio controls style="width: 100%; height: 32px; margin-top: 0.35rem; border-radius: 6px;" src="${p.thanks_audio_url}"></audio>
+                                    <audio controls style="width: 100%; height: 32px; margin-top: 0.35rem; border-radius: 6px;" src="${safeThanksUrl}"></audio>
                                 </div>
                             </div>
                             

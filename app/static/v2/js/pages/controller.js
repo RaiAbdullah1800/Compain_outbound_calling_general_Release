@@ -158,10 +158,10 @@ function renderExtensionRack(branding) {
                 <span class="status-pill answered" style="font-size: 0.68rem;">READY</span>
             </div>
             <div style="font-size: 1.2rem; font-weight: 800; font-family: monospace; color: var(--v2-text-primary);">
-                Ext ${extObj.ext}
+                Ext ${window.escapeHtml(extObj.ext)}
             </div>
             <div style="font-size: 0.76rem; font-family: monospace; color: var(--v2-primary); margin-top: 0.25rem;">
-                DID: ${extObj.caller_id}
+                DID: ${window.escapeHtml(extObj.caller_id)}
             </div>
         </div>
     `;

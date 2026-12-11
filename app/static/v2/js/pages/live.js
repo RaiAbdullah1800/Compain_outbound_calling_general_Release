@@ -281,6 +281,9 @@ function renderActiveChannelsRack() {
             const isAnswered = c.status === 'ANSWERED' || c.status === 'IN_PROGRESS';
             const statusClass = isAnswered ? 'answered' : 'ringing';
             const statusLabel = isAnswered ? 'ANSWERED' : 'RINGING';
+            const safeNumber = window.escapeHtml(c.to_number);
+            const safeName = window.escapeHtml(c.candidate_name);
+            const safeCallerId = window.escapeHtml(formatCallerId(c.caller_id));
 
             slotsHtml += `
                 <div class="channel-strip ${statusClass}">
@@ -292,18 +295,18 @@ function renderActiveChannelsRack() {
                         </span>
                     </div>
                     <div class="channel-strip-body">
-                        <span class="channel-strip-phone" title="${c.to_number}">
-                            ${c.to_number}
+                        <span class="channel-strip-phone" title="${safeNumber}">
+                            ${safeNumber}
                         </span>
                         <span class="channel-strip-timer">
                             ⏱ ${timeStr}
                         </span>
                     </div>
-                    <div class="channel-strip-name" title="${c.candidate_name}">
-                        ${c.candidate_name}
+                    <div class="channel-strip-name" title="${safeName}">
+                        ${safeName}
                     </div>
                     <div class="channel-strip-footer">
-                        <span class="channel-strip-ext">DID: ${formatCallerId(c.caller_id)}</span>
+                        <span class="channel-strip-ext">DID: ${safeCallerId}</span>
                         <span class="channel-strip-status-live">● In-Flight</span>
                     </div>
                 </div>
@@ -434,7 +437,7 @@ function renderCallFeed(calls) {
     tbody.innerHTML = calls.map(c => {
         const timeStr = formatPKTime(c.updated_at || c.created_at);
         const durStr = (typeof c.duration === 'number' && c.duration > 0) ? `${c.duration}s` : '—';
-        const statusUpper = (c.status || '').toUpperCase();
+        const statusUpper = window.escapeHtml((c.status || '').toUpperCase());
         const pillClass = statusUpper.toLowerCase().replace(/_/g, '-');
 
         const custom = c.custom_vars || {};
@@ -443,17 +446,18 @@ function renderCallFeed(calls) {
             ? `<span class="status-pill answered" style="font-weight: 700;">YES (Key 1)</span>` 
             : `<span style="color: var(--v2-text-muted); font-size: 0.8rem;">No</span>`;
 
-        const name = c.candidate_name || custom.name || custom.candidate_name || '';
-        const father = c.father_name || custom.father_name || '';
+        const name = window.escapeHtml(c.candidate_name || custom.name || custom.candidate_name || '');
+        const father = window.escapeHtml(c.father_name || custom.father_name || '');
         const nameDisplay = name 
             ? `<div style="font-size: 0.76rem; color: var(--v2-text-muted);">${name}${father ? ' S/O ' + father : ''}</div>` 
             : '';
-        const extCaller = c.caller_id || (c.extension_used ? `Ext ${c.extension_used}` : 'Default DID');
+        const extCaller = window.escapeHtml(c.caller_id || (c.extension_used ? `Ext ${c.extension_used}` : 'Default DID'));
+        const safeNumber = window.escapeHtml(c.to_number);
 
         return `
             <tr>
                 <td>
-                    <div style="font-weight: 600; font-family: monospace; color: var(--v2-text-primary);">${c.to_number}</div>
+                    <div style="font-weight: 600; font-family: monospace; color: var(--v2-text-primary);">${safeNumber}</div>
                     ${nameDisplay}
                 </td>
                 <td><span class="status-pill ${pillClass}">${statusUpper}</span></td>

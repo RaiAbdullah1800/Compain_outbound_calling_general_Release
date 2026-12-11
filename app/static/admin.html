@@ -277,6 +277,7 @@
     </div>
 
     <!-- Modular Frontend v2 Core Modules -->
+    <script src="/static/js/core/sanitize.js?v=2.4"></script>
     <script src="/static/js/core/api.js"></script>
     <script src="/static/js/core/auth.js"></script>
     <script src="/static/js/components/toast.js"></script>
@@ -392,8 +393,8 @@
                 const card = document.createElement('div');
                 card.className = `ext-card ${isActive ? 'active-shift' : ''}`;
                 card.innerHTML = `
-                    <div class="ext-num">Ext ${item.ext}</div>
-                    <div class="ext-did">${item.caller_id}</div>
+                    <div class="ext-num">Ext ${window.escapeHtml(item.ext)}</div>
+                    <div class="ext-did">${window.escapeHtml(item.caller_id)}</div>
                     <div class="ext-status ${isActive ? 'ext-idle' : 'ext-busy'}">
                         ${isActive ? 'ACTIVE SHIFT' : 'RESTING'}
                     </div>

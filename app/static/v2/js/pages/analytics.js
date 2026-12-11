@@ -328,7 +328,7 @@ function renderDidTable(dids) {
         const rawShift = d.shift_group === 'SHIFT_A' ? systemShiftALabel : systemShiftBLabel;
         const cleanShiftText = (rawShift || '').split('(')[0].trim() || (d.shift_group === 'SHIFT_A' ? 'Shift A' : 'Shift B');
         const shiftColor = d.shift_group === 'SHIFT_A' ? 'var(--v2-primary)' : 'var(--v2-role-admin)';
-        const shiftBadge = `<span style="font-weight: 600; color: ${shiftColor};">${cleanShiftText}</span>`;
+        const shiftBadge = `<span style="font-weight: 600; color: ${shiftColor};">${window.escapeHtml(cleanShiftText)}</span>`;
 
         let ratePillClass = 'answered';
         if (d.answer_rate_pct < 40) ratePillClass = 'failed';
@@ -342,8 +342,8 @@ function renderDidTable(dids) {
 
         return `
             <tr>
-                <td style="font-weight: 700; font-family: monospace; color: #0f172a;">Ext ${d.extension}</td>
-                <td style="font-weight: 600; font-family: monospace; color: var(--v2-role-admin);">${d.did_number || 'Default DID'}</td>
+                <td style="font-weight: 700; font-family: monospace; color: #0f172a;">Ext ${window.escapeHtml(d.extension)}</td>
+                <td style="font-weight: 600; font-family: monospace; color: var(--v2-role-admin);">${window.escapeHtml(d.did_number || 'Default DID')}</td>
                 <td>${shiftBadge}</td>
                 <td style="font-weight: 600; color: #0f172a;">${(d.total_dialed || 0).toLocaleString()}</td>
                 <td style="color: var(--v2-primary); font-weight: 600;">${(d.total_answered || 0).toLocaleString()}</td>

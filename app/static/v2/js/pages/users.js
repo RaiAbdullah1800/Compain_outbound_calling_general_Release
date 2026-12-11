@@ -49,12 +49,14 @@ function renderUsersTable(users) {
         const roleClass = isAdmin ? 'role-admin' : 'role-viewer';
         const roleText = isAdmin ? '🛡️ Admin' : '👁️ Viewer';
         const dateStr = typeof formatPKTime === 'function' ? formatPKTime(u.created_at) : (window.formatPKTime ? window.formatPKTime(u.created_at) : (u.created_at || '—'));
+        const safeEmail = window.escapeHtml(u.email);
+        const safeName = window.escapeHtml(u.full_name || 'No name set');
 
         return `
             <tr>
                 <td>
-                    <div style="font-weight: 600; color: var(--v2-text-primary);">${u.email}</div>
-                    <div style="font-size: 0.74rem; color: var(--v2-text-muted);">${u.full_name || 'No name set'}</div>
+                    <div style="font-weight: 600; color: var(--v2-text-primary);">${safeEmail}</div>
+                    <div style="font-size: 0.74rem; color: var(--v2-text-muted);">${safeName}</div>
                 </td>
                 <td>
                     <span class="user-role-chip ${isAdmin ? 'admin' : 'viewer'}">${roleText}</span>

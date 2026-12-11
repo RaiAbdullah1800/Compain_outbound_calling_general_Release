@@ -58,6 +58,7 @@ class V2AppShell {
         const isAdmin = window.rbac.isAdmin();
         const roleText = isAdmin ? '🛡️ Admin' : '👁️ Viewer';
         const roleClass = isAdmin ? 'admin' : 'viewer';
+        const safeEmail = window.escapeHtml(user.email);
 
         sidebarEl.innerHTML = `
             <aside class="app-sidebar" id="app-sidebar">
@@ -161,7 +162,7 @@ class V2AppShell {
                 <div class="sidebar-footer">
                     <div class="user-card">
                         <div class="user-info">
-                            <span class="user-email-text" title="${user.email}">${user.email}</span>
+                            <span class="user-email-text" title="${safeEmail}">${safeEmail}</span>
                             <span class="user-role-chip ${roleClass}">${roleText}</span>
                         </div>
                         <button class="btn-sidebar-logout" onclick="window.authService.logout()" title="Sign Out">

@@ -324,6 +324,11 @@
     box-shadow: 0 0 8px var(--v2-rose);
 }
 
+.pulse-dot.warning {
+    background-color: var(--v2-amber, #f59e0b);
+    box-shadow: 0 0 8px var(--v2-amber, #f59e0b);
+}
+
 /* Body Content Area */
 .app-content {
     flex: 1;

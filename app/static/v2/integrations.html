@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Sheets Integration - Outbound Assistant V2</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/v2/css/theme.css?v=2.3">
+    <link rel="stylesheet" href="/static/v2/css/layout.css?v=2.3">
+    <link rel="stylesheet" href="/static/v2/css/components.css?v=2.3">
+    <style>
+        .sheets-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 1080px) {
+            .sheets-grid { grid-template-columns: 1fr; }
+        }
+        .safety-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.85rem;
+            padding: 1rem 1.25rem;
+            border-radius: var(--v2-radius-lg);
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            margin-bottom: 1.5rem;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: var(--v2-text-primary);
+        }
+        .error-alert-banner {
+            display: none;
+            align-items: flex-start;
+            gap: 0.85rem;
+            padding: 1rem 1.25rem;
+            border-radius: var(--v2-radius-lg);
+            background: rgba(244, 63, 94, 0.09);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            line-height: 1.45;
+            color: var(--v2-text-primary);
+        }
+        .email-copy-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.65rem 0.9rem;
+            border-radius: var(--v2-radius-md);
+            background: var(--v2-bg-subtle, rgba(15, 23, 42, 0.04));
+            border: 1px solid var(--v2-border);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.8rem;
+            word-break: break-all;
+        }
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 0.95rem;
+            border-radius: var(--v2-radius-md);
+            border: 1px solid var(--v2-border);
+            background: var(--v2-bg-subtle, rgba(15, 23, 42, 0.02));
+            margin-bottom: 0.85rem;
+        }
+        .meta-kv-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+        }
+        .meta-kv-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid var(--v2-border-subtle);
+            font-size: 0.84rem;
+        }
+        .meta-kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .meta-kv-label { color: var(--v2-text-muted); font-weight: 500; }
+        .meta-kv-value { color: var(--v2-text-primary); font-weight: 600; text-align: right; word-break: break-word; }
+        .json-dropzone {
+            border: 1.5px dashed var(--v2-border);
+            border-radius: var(--v2-radius-md);
+            padding: 0.9rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease;
+            margin-bottom: 0.65rem;
+            font-size: 0.82rem;
+            color: var(--v2-text-secondary);
+        }
+        .json-dropzone:hover {
+            border-color: var(--v2-primary);
+            background: rgba(37, 99, 235, 0.04);
+        }
+        .col-boundary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+            margin-top: 0.6rem;
+        }
+        .col-boundary-table th, .col-boundary-table td {
+            padding: 0.45rem 0.6rem;
+            border: 1px solid var(--v2-border);
+            text-align: left;
+        }
+        .col-boundary-table th { background: var(--v2-bg-subtle, rgba(15, 23, 42, 0.04)); font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <div id="sidebar-slot"></div>
+
+        <div class="app-main">
+            <div id="header-slot"></div>
+
+            <main class="app-content">
+                <div id="viewer-banner-slot"></div>
+
+                <!-- Live Diagnostic Error Banner (Visible when disconnected or misconfigured) -->
+                <div class="error-alert-banner" id="sheets-error-banner">
+                    <span style="font-size: 1.2rem;">🚨</span>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 700; color: var(--v2-rose); margin-bottom: 0.2rem;" id="sheets-error-title">Google Sheets Connection Issue</div>
+                        <div id="sheets-error-detail" style="color: var(--v2-text-secondary);"></div>
+                    </div>
+                </div>
+
+                <!-- Staff Data Safety Assurance Banner -->
+                <div class="safety-banner">
+                    <span style="font-size: 1.25rem;">🛡️</span>
+                    <div>
+                        <strong>Staff Follow-Up Protection (Append-Only Columns A–G):</strong>
+                        Auto-synced leads are strictly appended at the bottom within <strong>Columns A–G</strong> only.
+                        Empty or manual columns to the right (<strong>Columns H+</strong> — follow-up comments, dates, counselor notes) are <strong>never overwritten, cleared, or shifted</strong>. Retries perform a read-only check on Columns A–D first to prevent duplicate rows.
+                    </div>
+                </div>
+
+                <!-- KPI Strip -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Live Connection</span>
+                            <span class="kpi-icon">📡</span>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpi-conn-status" style="font-size: 1.35rem;">Checking...</span>
+                        </div>
+                        <div class="kpi-subtext" id="kpi-conn-sub">Verifying Google API & Editor permissions</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Target Spreadsheet</span>
+                            <span class="kpi-icon">📄</span>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpi-sheet-name" style="font-size: 1.05rem; line-height: 1.3;">—</span>
+                        </div>
+                        <div class="kpi-subtext" id="kpi-sheet-tab">Tab: First Worksheet</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Synced Leads</span>
+                            <span class="kpi-icon">✅</span>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpi-synced-count">0</span>
+                            <span class="kpi-badge emerald" id="kpi-total-interested">0 total</span>
+                        </div>
+                        <div class="kpi-subtext" id="kpi-legacy-sub">Confirmed uploaded to Google Sheets</div>
+                    </div>
+
+                    <div class="kpi-card" id="kpi-missed-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Missed / Pending Leads</span>
+                            <span class="kpi-icon">⚠️</span>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span class="kpi-value" id="kpi-missed-count">0</span>
+                            <span class="kpi-badge amber" id="kpi-missed-badge">All Clear</span>
+                        </div>
+                        <div class="kpi-subtext">Interested leads waiting to be uploaded</div>
+                    </div>
+                </div>
+
+                <!-- Two-Column Configuration & Connection Details -->
+                <div class="sheets-grid">
+                    <!-- Left: Admin Configuration Card -->
+                    <div class="v2-card" style="margin-bottom: 0;">
+                        <div class="v2-card-header">
+                            <div class="v2-card-title-group">
+                                <div class="v2-card-title">
+                                    <span>🔑 Google Sheets Connection Settings</span>
+                                </div>
+                                <span class="v2-card-subtitle">Encrypted at rest in PostgreSQL • Hot-reloads immediately without server restart</span>
+                            </div>
+                        </div>
+                        <div class="v2-card-body">
+                            <form id="sheets-config-form" onsubmit="handleSaveConfig(event)">
+                                <div class="toggle-row">
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 0.88rem;">Enable Live Google Sheets Sync</div>
+                                        <div style="font-size: 0.75rem; color: var(--v2-text-muted);">Automatically push every Pressed-1 interested lead to the linked sheet</div>
+                                    </div>
+                                    <input type="checkbox" id="cfg-enabled" data-role="admin" checked style="width: 18px; height: 18px; cursor: pointer;">
+                                </div>
+
+                                <div class="toggle-row">
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 0.88rem;">Auto-Retry Missed Leads (Every 5 min)</div>
+                                        <div style="font-size: 0.75rem; color: var(--v2-text-muted);">Automatically recover failed uploads once connectivity is restored</div>
+                                    </div>
+                                    <input type="checkbox" id="cfg-auto-retry" data-role="admin" checked style="width: 18px; height: 18px; cursor: pointer;">
+                                </div>
+
+                                <div class="v2-form-group">
+                                    <label class="v2-form-label" for="cfg-spreadsheet-target">Google Sheet URL, Spreadsheet ID, or Sheet Name *</label>
+                                    <input
+                                        type="text"
+                                        id="cfg-spreadsheet-target"
+                                        class="v2-form-control"
+                                        data-role="admin"
+                                        placeholder="Paste full URL (https://docs.google.com/spreadsheets/d/...) or Sheet Name"
+                                    >
+                                    <small style="color: var(--v2-text-muted); font-size: 0.74rem; display: block; margin-top: 0.3rem;">
+                                        Recommended: Paste the full Google Sheet URL. Using Spreadsheet ID ensures renaming the sheet later won't break the sync.
+                                    </small>
+                                </div>
+
+                                <div class="v2-form-group">
+                                    <label class="v2-form-label" for="cfg-worksheet-name">Worksheet / Tab Name (Optional)</label>
+                                    <input
+                                        type="text"
+                                        id="cfg-worksheet-name"
+                                        class="v2-form-control"
+                                        data-role="admin"
+                                        placeholder="Leave blank to use the first tab (Sheet1)"
+                                    >
+                                </div>
+
+                                <div class="v2-form-group">
+                                    <label class="v2-form-label" for="cfg-credentials-json">Service Account Credentials JSON (Write-Only, Encrypted)</label>
+                                    <div id="cfg-creds-saved-hint" style="font-size: 0.78rem; color: var(--v2-emerald); margin-bottom: 0.45rem; display: none;"></div>
+                                    <div class="json-dropzone" data-role="admin" onclick="document.getElementById('cfg-json-file').click()">
+                                        📁 Click to upload a <strong>.json</strong> Google Service Account key file, or paste JSON below
+                                        <input type="file" id="cfg-json-file" accept=".json,application/json" style="display: none;" onchange="handleJsonFileUpload(event)">
+                                    </div>
+                                    <textarea
+                                        id="cfg-credentials-json"
+                                        class="v2-form-control"
+                                        data-role="admin"
+                                        rows="4"
+                                        style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem;"
+                                        placeholder='Leave blank to keep currently stored credentials, or paste new {"type": "service_account", ...} JSON here'
+                                    ></textarea>
+                                </div>
+
+                                <div class="v2-form-group" id="skip-missed-switch-row" style="display: none;">
+                                    <label style="display: flex; align-items: flex-start; gap: 0.55rem; cursor: pointer; font-size: 0.8rem; color: var(--v2-text-secondary);">
+                                        <input type="checkbox" id="cfg-skip-missed" data-role="admin" style="margin-top: 0.15rem;">
+                                        <span><strong>Switching to a brand-new sheet?</strong> Mark currently pending/failed leads as skipped so old leads aren't appended into the new sheet.</span>
+                                    </label>
+                                </div>
+
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.1rem;">
+                                    <button type="button" class="v2-btn v2-btn-secondary" id="btn-test-draft" data-role="admin" onclick="handleTestConnection(true)">
+                                        <span>🧪</span>
+                                        <span>Test Connection</span>
+                                    </button>
+                                    <button type="submit" class="v2-btn v2-btn-primary" id="btn-save-config" data-role="admin">
+                                        <span>💾</span>
+                                        <span>Save &amp; Activate</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Right: Active Connection Metadata & Column Contract -->
+                    <div class="v2-card" style="margin-bottom: 0;">
+                        <div class="v2-card-header">
+                            <div class="v2-card-title-group">
+                                <div class="v2-card-title">
+                                    <span>📋 Active Connection &amp; Sharing</span>
+                                </div>
+                                <span class="v2-card-subtitle">Share your Google Sheet with this service account as Editor</span>
+                            </div>
+                            <a id="btn-open-sheet" href="#" target="_blank" rel="noopener noreferrer" class="v2-btn v2-btn-secondary v2-btn-sm" style="display: none;">
+                                <span>↗️</span>
+                                <span>Open Sheet</span>
+                            </a>
+                        </div>
+                        <div class="v2-card-body">
+                            <div class="v2-form-group">
+                                <label class="v2-form-label">Service Account Email (Add as Editor in Google Sheets)</label>
+                                <div class="email-copy-box">
+                                    <span id="meta-service-email">Not configured</span>
+                                    <button type="button" class="v2-btn v2-btn-secondary v2-btn-sm" onclick="copyServiceEmail()">Copy</button>
+                                </div>
+                            </div>
+
+                            <div class="meta-kv-list" style="margin-top: 1rem;">
+                                <div class="meta-kv-row">
+                                    <span class="meta-kv-label">Config Source</span>
+                                    <span class="meta-kv-value" id="meta-config-source">—</span>
+                                </div>
+                                <div class="meta-kv-row">
+                                    <span class="meta-kv-label">Google Cloud Project</span>
+                                    <span class="meta-kv-value" id="meta-project-id">—</span>
+                                </div>
+                                <div class="meta-kv-row">
+                                    <span class="meta-kv-label">Private Key ID</span>
+                                    <span class="meta-kv-value" id="meta-key-id">—</span>
+                                </div>
+                                <div class="meta-kv-row">
+                                    <span class="meta-kv-label">Write Permission (Editor)</span>
+                                    <span class="meta-kv-value" id="meta-writable">—</span>
+                                </div>
+                                <div class="meta-kv-row">
+                                    <span class="meta-kv-label">Last Live Verification</span>
+                                    <span class="meta-kv-value" id="meta-last-checked">—</span>
+                                </div>
+                                <div class="meta-kv-row">
+                                    <span class="meta-kv-label">Last Updated By</span>
+                                    <span class="meta-kv-value" id="meta-updated-by">—</span>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--v2-border-subtle);">
+                                <div style="font-weight: 700; font-size: 0.82rem; margin-bottom: 0.35rem;">Sheet Column Ownership Map</div>
+                                <table class="col-boundary-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Columns</th>
+                                            <th>Owner</th>
+                                            <th>Purpose</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>A – G</strong></td>
+                                            <td><span style="color: var(--v2-primary); font-weight: 600;">System (Append-Only)</span></td>
+                                            <td>Timestamp, Name, Father, Mobile, College, Ext, YES</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>H+</strong></td>
+                                            <td><span style="color: var(--v2-emerald); font-weight: 600;">Staff (Protected)</span></td>
+                                            <td>Follow-up comments, dates, counselor status (Untouched)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Missed / Unsynced Leads Recovery Table -->
+                <div class="v2-card">
+                    <div class="v2-card-header">
+                        <div class="v2-card-title-group">
+                            <div class="v2-card-title">
+                                <span>⚠️ Missed / Unsynced Interested Leads</span>
+                            </div>
+                            <span class="v2-card-subtitle">Leads who pressed '1' in PostgreSQL that failed or are still waiting to appear in Google Sheets</span>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
+                            <button class="v2-btn v2-btn-secondary v2-btn-sm" id="btn-reconcile-legacy" data-role="admin" onclick="handleReconcileLegacy()" title="Read-only check of older leads before tracking was enabled">
+                                <span>🔍</span>
+                                <span id="reconcile-legacy-label">Audit Legacy Leads</span>
+                            </button>
+                            <button class="v2-btn v2-btn-secondary v2-btn-sm" id="btn-dismiss-all" data-role="admin" onclick="handleDismissMissed(null)" style="display: none;">
+                                <span>🚫</span>
+                                <span>Dismiss All</span>
+                            </button>
+                            <button class="v2-btn v2-btn-primary v2-btn-sm" id="btn-sync-all-missed" data-role="admin" onclick="handleRetryMissed(null)">
+                                <span>🔄</span>
+                                <span>Sync Missed Leads Now</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="v2-table-wrapper" style="border-left: none; border-right: none; border-radius: 0;">
+                        <table class="v2-table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate &amp; Father Name</th>
+                                    <th>Mobile Number</th>
+                                    <th>College / Line</th>
+                                    <th>Call Timestamp (PKT)</th>
+                                    <th>Sync Status</th>
+                                    <th>Error Reason</th>
+                                    <th style="text-align: right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="missed-leads-tbody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; color: var(--v2-text-muted); padding: 2rem;">Checking missed leads...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="/static/v2/js/core/api.js?v=2.3"></script>
+    <script src="/static/v2/js/core/auth.js?v=2.3"></script>
+    <script src="/static/v2/js/core/rbac.js?v=2.3"></script>
+    <script src="/static/v2/js/components/toast.js?v=2.3"></script>
+    <script src="/static/v2/js/components/modal.js?v=2.3"></script>
+    <script src="/static/v2/js/core/shell.js?v=2.3"></script>
+    <script src="/static/v2/js/pages/integrations.js?v=2.3"></script>
+</body>
+</html>

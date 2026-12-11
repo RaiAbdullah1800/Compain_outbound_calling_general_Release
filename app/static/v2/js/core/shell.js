@@ -127,6 +127,15 @@ class V2AppShell {
                     <div>
                         <div class="nav-section-label">Administration</div>
                         <ul class="nav-menu">
+                            <li>
+                                <a href="/v2/integrations" class="nav-link ${this.activePage === 'integrations' ? 'active' : ''}">
+                                    <div class="nav-link-content">
+                                        <span class="nav-link-icon">📊</span>
+                                        <span>Google Sheets</span>
+                                    </div>
+                                    <span class="nav-badge nav-badge-count" id="shell-sheets-missed-badge" style="display: none; background: rgba(244, 63, 94, 0.14); color: var(--v2-rose); border: 1px solid rgba(244, 63, 94, 0.35);">0</span>
+                                </a>
+                            </li>
                             ${isAdmin ? `
                             <li>
                                 <a href="/v2/users" class="nav-link ${this.activePage === 'users' ? 'active' : ''}">
@@ -179,6 +188,10 @@ class V2AppShell {
                 </div>
 
                 <div class="header-actions">
+                    <a href="/v2/integrations" class="telephony-status-pill" id="shell-sheets-pill" style="text-decoration: none; cursor: pointer;" title="Google Sheets Lead Sync Status">
+                        <span class="pulse-dot warning" id="shell-sheets-dot"></span>
+                        <span id="shell-sheets-text" style="color: var(--v2-text-secondary);">Sheets Checking...</span>
+                    </a>
                     <div class="telephony-status-pill">
                         <span class="pulse-dot" id="shell-trunk-dot"></span>
                         <span id="shell-trunk-text" style="color: var(--v2-text-secondary);">Trunk Checking...</span>
@@ -225,13 +238,58 @@ class V2AppShell {
                                 text.textContent = 'Trunk Unreachable';
                             }
                         }
+                    } else if (data.event === 'sheets_status') {
+                        this.applySheetsStatusUI(data);
                     }
                 } catch (_) {}
             };
         } catch (_) {}
 
-        // Poll trunk status fallback
+        // Poll trunk & sheets status fallback
         this.checkTrunkFallback();
+        this.loadSheetsStatusPill();
+    }
+
+    applySheetsStatusUI(data) {
+        const dot = document.getElementById('shell-sheets-dot');
+        const text = document.getElementById('shell-sheets-text');
+        const pill = document.getElementById('shell-sheets-pill');
+        const badge = document.getElementById('shell-sheets-missed-badge');
+        const missed = (data.sync_summary ? data.sync_summary.missed_count : data.missed_count) || 0;
+
+        if (badge) {
+            if (missed > 0) {
+                badge.textContent = `${missed}`;
+                badge.style.display = 'inline-flex';
+                badge.title = `${missed} interested lead(s) not yet uploaded to Google Sheets`;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        if (!dot || !text) return;
+        const st = data.status || (data.live ? 'connected' : 'unconfigured');
+        const suffix = missed > 0 ? ` • ${missed} missed` : '';
+        if (st === 'connected' && data.live) {
+            dot.className = missed > 0 ? 'pulse-dot warning' : 'pulse-dot';
+            text.textContent = `Sheets Live${suffix}`;
+            if (pill) pill.title = `Connected to: ${data.spreadsheet_title || 'Google Sheet'}${missed > 0 ? ` (${missed} missed leads pending)` : ''}`;
+        } else if (st === 'unconfigured' || st === 'disabled') {
+            dot.className = 'pulse-dot warning';
+            text.textContent = st === 'disabled' ? `Sheets Paused${suffix}` : `Sheets Not Set${suffix}`;
+            if (pill) pill.title = data.error || 'Click to configure Google Sheets integration';
+        } else {
+            dot.className = 'pulse-dot error';
+            text.textContent = `Sheets Offline${suffix}`;
+            if (pill) pill.title = data.error || 'Google Sheets connection error — click to diagnose';
+        }
+    }
+
+    async loadSheetsStatusPill() {
+        try {
+            const data = await window.apiClient.get('/api/v1/integrations/google-sheets/status');
+            this.applySheetsStatusUI(data);
+        } catch (_) {}
     }
 
     async checkTrunkFallback() {

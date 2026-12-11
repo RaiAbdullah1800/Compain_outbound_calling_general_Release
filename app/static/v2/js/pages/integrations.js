@@ -39,7 +39,7 @@ async function refreshAll(forceCheck = false) {
     }
 }
 
-function escapeHtml(str) {
+function escHtml(str) {
     if (typeof window.escapeHtml === 'function') {
         return window.escapeHtml(str);
     }
@@ -341,25 +341,25 @@ async function loadMissedLeads() {
             return `
                 <tr>
                     <td>
-                        <div style="font-weight: 600; color: var(--v2-text-primary);">${escapeHtml(lead.candidate_name)}</div>
-                        <div style="font-size: 0.74rem; color: var(--v2-text-muted);">S/O: ${escapeHtml(lead.father_name)}</div>
+                        <div style="font-weight: 600; color: var(--v2-text-primary);">${escHtml(lead.candidate_name)}</div>
+                        <div style="font-size: 0.74rem; color: var(--v2-text-muted);">S/O: ${escHtml(lead.father_name)}</div>
                     </td>
                     <td style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600;">
-                        ${escapeHtml(lead.mobile_number)}
+                        ${escHtml(lead.mobile_number)}
                     </td>
                     <td>
-                        <div>${escapeHtml(lead.college_name)}</div>
-                        <div style="font-size: 0.74rem; color: var(--v2-text-muted);">Ext ${escapeHtml(lead.extension_used)}</div>
+                        <div>${escHtml(lead.college_name)}</div>
+                        <div style="font-size: 0.74rem; color: var(--v2-text-muted);">Ext ${escHtml(lead.extension_used)}</div>
                     </td>
                     <td style="font-size: 0.8rem;">${formatPKTime(lead.updated_at || lead.created_at)}</td>
                     <td><span class="${badgeClass}">${statusText}</span></td>
                     <td style="max-width: 280px; font-size: 0.78rem; color: var(--v2-rose); word-break: break-word;">
-                        ${escapeHtml(lead.sheet_sync_error || 'Awaiting sync')}
+                        ${escHtml(lead.sheet_sync_error || 'Awaiting sync')}
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
                         ${isAdmin ? `
-                            <button class="v2-btn v2-btn-primary v2-btn-sm" data-role="admin" onclick="handleRetryMissed(['${escapeHtml(lead.call_id)}'])">Retry</button>
-                            <button class="v2-btn v2-btn-secondary v2-btn-sm" data-role="admin" onclick="handleDismissMissed(['${escapeHtml(lead.call_id)}'])">Dismiss</button>
+                            <button class="v2-btn v2-btn-primary v2-btn-sm" data-role="admin" onclick="handleRetryMissed(['${escHtml(lead.call_id)}'])">Retry</button>
+                            <button class="v2-btn v2-btn-secondary v2-btn-sm" data-role="admin" onclick="handleDismissMissed(['${escHtml(lead.call_id)}'])">Dismiss</button>
                         ` : `<span style="font-size: 0.75rem; color: var(--v2-text-muted);">Admin only</span>`}
                     </td>
                 </tr>
@@ -369,7 +369,7 @@ async function loadMissedLeads() {
         tbody.innerHTML = `
             <tr>
                 <td colspan="7" style="text-align: center; padding: 2rem; color: var(--v2-rose);">
-                    Failed to load missed leads: ${escapeHtml(err.message)}
+                    Failed to load missed leads: ${escHtml(err.message)}
                 </td>
             </tr>
         `;
